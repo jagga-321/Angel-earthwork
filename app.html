@@ -72,7 +72,7 @@ document.getElementById("fb-pw").addEventListener("keydown",function(e){if(e.key
 }
 </script>
 <title>Angel Earthworks and Civil</title>
-<meta name="version" content="v60"/>
+<meta name="version" content="v61"/>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{background:#0D0D0D;color:#F0EDE8;font-family:'Courier New',monospace;min-height:100vh;font-size:14px}
@@ -1891,8 +1891,28 @@ var e60=nowMs-60*864e5;L.push("Expenses last 60 days — date | category | descr
 fyE.filter(function(e){return new Date(e.date).getTime()>=e60;}).slice(0,80).forEach(function(e){L.push([d(e.date),e.category||"",(e.desc||"").slice(0,60),m(e.amount),m(e.gst),e.litres||""].join(" | "));});
 L.push("\nCOMPLIANCE — item | category | due | done");
 (compliance||[]).forEach(function(c){L.push([c.name,c.category||"",d(c.dueDate),c.completed?"done":"open"].join(" | "));});
+
+/* v61: claims, pay runs, crew, service, BAS helper */
+try{(typeof clmList==="function"?clmList():[]).filter(function(c){return c&&!c.archived;}).forEach(function(c){
+L.push("\nPROGRESS CLAIM CONTRACT: "+(c.project||"")+" | client "+(c.client||"")+" | project no "+(c.projectNo||"")+" | site "+(c.site||"")+" | contract $"+m(clmSum(c))+" | approved variations $"+m(clmVoSum(c))+" | revised $"+m(clmRevised(c))+" | retention "+(c.retentionPct!=null?c.retentionPct:5)+"% capped at "+(c.retentionCapPct!=null?c.retentionCapPct:5)+"%"+(typeof clmNextDue==="function"&&clmNextDue(c)?" | next claim due "+d(clmNextDue(c)):""));
+(c.vos||[]).forEach(function(v){L.push("  Variation "+(v.voNo||"")+" | "+(v.desc||"").slice(0,60)+" | $"+m(v.value)+" | "+(v.status||""));});
+L.push("  Claims — no | date | status | % complete to date ($) | certified this claim | retention held | net | GST | total inc GST");
+clmSorted(c).forEach(function(cl){try{var r=clmCalc(c,cl);L.push("  "+[cl.no,cl.date||"",cl.status||"",m(r.cum),m(r.certThis),m(r.retThis),m(r.net),m(r.gst),m(r.total)].join(" | "));}catch(e){L.push("  "+cl.no+" | "+(cl.date||"")+" | "+(cl.status||""));}});
+});}catch(e){L.push("(claims unavailable)");}
+try{L.push("\nPAY RUNS (12 most recent) — run | period | pay date | status | gross | PAYG tax | super | net | super due | super status");
+(payRuns||[]).slice(0,12).forEach(function(p){L.push([p.runNo,(p.periodStart||"")+" to "+(p.periodEnd||""),p.payDate||"",p.status||"",m(p.totalGross),m(p.totalTax),m(p.totalSuper),m(p.totalNet),p.superDueDate||"",p.superStatus||""].join(" | "));(p.entries||[]).forEach(function(e){L.push("    "+(e.crewName||"")+": "+m(e.hours)+"h @ $"+m(e.hourlyRate)+" gross "+m(e.gross)+" tax "+m(e.tax)+" super "+m(e.super)+" net "+m(e.net));});});}catch(e){}
+try{L.push("\nCREW PAY SETUP — name | role | hourly | day rate | pay frequency | super fund");(crew||[]).forEach(function(c){L.push([c.name,c.role||"",m(c.rate),m(c.dayRate),c.payFrequency||"",c.superFund||""].join(" | "));});}catch(e){}
+try{if(typeof SVC_DEFAULTS!=="undefined"){var sd=svcData();L.push("\nMACHINE SERVICE — machine | hours logged in app | hours since last service | interval");Object.keys(SVC_DEFAULTS).forEach(function(n){var cfg=sd[n]||{};var iv=cfg.interval||SVC_DEFAULTS[n];var tot=svcHours(n);L.push([n,m(tot),m(Math.max(0,tot-(cfg.lastAt||0))),iv].join(" | "));});}}catch(e){}
+try{var qs=[];for(var qi=0;qi<4;qi++){var qa=new Date(fyStart.getFullYear(),fyStart.getMonth()+qi*3,1),qb=new Date(fyStart.getFullYear(),fyStart.getMonth()+qi*3+3,1);if(qa>now)break;qs.push([qa,qb]);}
+L.push("\nBAS HELPER (calculated by the app from its records — check before lodging) — quarter | sales invoiced inc GST (G1, accrual) | GST on sales invoiced (1A, accrual) | payments received inc GST (cash basis) | GST in payments received (cash basis) | purchases inc GST | GST credits on purchases (1B) | wages paid (W1) | PAYG withheld (W2)");
+qs.forEach(function(q){var a=q[0],b=q[1];function inQ(x){var t=x?new Date(x):null;return t&&t>=a&&t<b;}
+var g1=0,g1gst=0,cash=0,cashgst=0;(invoices||[]).forEach(function(iv){if(inQ(iv.date)){g1+=(+iv.totalGST||0);g1gst+=(+iv.gst||0);}(iv.payments||[]).forEach(function(pm){if(inQ(pm.date)){var amt=+pm.amount||0;cash+=amt;var ratio=(+iv.totalGST)?(+iv.gst||0)/(+iv.totalGST):0;cashgst+=amt*ratio;}});});
+var pur=0,purgst=0;(expenses||[]).forEach(function(e){if(inQ(e.date)){pur+=(+e.amount||0);purgst+=(+e.gst||0);}});
+var w1=0,w2=0;(payRuns||[]).forEach(function(p){if(inQ(p.payDate)){w1+=(+p.totalGross||0);w2+=(+p.totalTax||0);}});
+L.push([d(a)+" to "+d(new Date(b.getTime()-864e5)),m(g1),m(g1gst),m(cash),m(cashgst),m(pur),m(purgst),m(w1),m(w2)].join(" | "));});
+L.push("Note: progress-claim tax invoices are only counted above if they were also raised as invoices in the Invoices tab.");}catch(e){L.push("(BAS helper unavailable: "+e.message+")");}
 }catch(err){L.push("(Some data couldn't be summarised: "+err.message+")");}
-var out=L.join("\n");return out.length>58000?out.slice(0,58000)+"\n(truncated)":out;}
+var out=L.join("\n");return out.length>59000?out.slice(0,59000)+"\n(truncated)":out;}
 function aiCall(payload){var fns=firebase.app().functions("australia-southeast1");return fns.httpsCallable("askClaude",{timeout:120000})(payload);}
 function aiSend(){if(aiBusy)return;var t=document.getElementById("ai-text");var q=(t.value||"").trim();if(!q)return;
 if(typeof firebase==="undefined"||!firebase.functions){toast("Co-pilot needs internet","error");return;}
