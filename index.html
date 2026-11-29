@@ -72,7 +72,7 @@ document.getElementById("fb-pw").addEventListener("keydown",function(e){if(e.key
 }
 </script>
 <title>Angel Earthworks and Civil</title>
-<meta name="version" content="v61"/>
+<meta name="version" content="v62"/>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{background:#0D0D0D;color:#F0EDE8;font-family:'Courier New',monospace;min-height:100vh;font-size:14px}
@@ -195,6 +195,7 @@ select option{background:#1a1a1a;color:#F0EDE8}
 .ai-msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5;word-wrap:break-word;white-space:normal}
 .ai-msg.user{align-self:flex-end;background:#E8580A;color:#fff;border-bottom-right-radius:4px}
 .ai-msg.assistant{align-self:flex-start;background:#1C1C1C;border:1px solid #282828;border-bottom-left-radius:4px}
+.ai-act{margin-top:8px;padding:9px 11px;border-radius:10px;background:#12301A;border:1px solid #2E7D46;font-size:13px;line-height:1.4}.ai-act.err{background:#2A0E0E;border-color:#D93B3B;color:#F5B5B5}.ai-act.undone{background:#1C1C1C;border-color:#444;color:#999}.ai-act-btns{display:flex;gap:8px;margin-top:7px}.ai-act-btns button{flex:1;padding:7px 10px;border-radius:8px;border:none;background:#E8580A;color:#fff;font-weight:600;font-size:13px}.ai-act-btns button.undo{background:#333}
 .ai-msg.err{align-self:flex-start;background:#2A0E0E;border:1px solid #D93B3B;color:#F5B5B5}
 .ai-msg ul{margin:4px 0 4px 18px;padding:0}.ai-msg p{margin:0 0 6px}.ai-msg p:last-child{margin:0}
 .ai-msg table{border-collapse:collapse;font-size:12px;margin:6px 0}.ai-msg td,.ai-msg th{border:1px solid #333;padding:3px 6px;text-align:left}
@@ -1839,7 +1840,7 @@ if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").c
    Chat history stays on this device only (localStorage "aiChatHist"), never synced. */
 var aiHist=[];try{aiHist=JSON.parse(localStorage.getItem("aiChatHist")||"[]")||[];}catch(e){aiHist=[];}
 var aiBusy=false;
-var AI_SUGGEST=["Who owes me money?","What did I bill this month?","Summarise my expenses this FY","What's booked for the next fortnight?","What compliance is due soon?"];
+var AI_SUGGEST=["Invoice my uninvoiced sessions","Draft a quote","Add today's site diary","Who owes me money?","What did I bill this month?","Summarise my expenses this FY","What's booked for the next fortnight?","What compliance is due soon?"];
 function aiSaveHist(){try{localStorage.setItem("aiChatHist",JSON.stringify(aiHist.slice(-40)));}catch(e){}}
 function aiOpen(){if(!currentUser||currentUser.role!=="manager"){toast("Co-pilot is manager only","error");return;}document.getElementById("ai-panel").classList.add("open");aiDraw();setTimeout(function(){var t=document.getElementById("ai-text");if(t)t.focus();},60);}
 function aiClose(){document.getElementById("ai-panel").classList.remove("open");}
@@ -1857,8 +1858,8 @@ if(/^#{1,4}\s+/.test(tl)){out.push("<p><b>"+tl.replace(/^#{1,4}\s+/,"")+"</b></p
 if(tl)out.push("<p>"+tl+"</p>");});
 flushTbl();if(inList)out.push("</ul>");return out.join("");}
 function aiDraw(){var log=document.getElementById("ai-log");if(!log)return;
-if(!aiHist.length){log.innerHTML='<div class="ai-msg assistant"><p>G\'day Jamie. Ask me anything about the business — I can see your sessions, invoices, quotes, bookings, expenses, compliance and rates.</p></div>';}
-else log.innerHTML=aiHist.map(function(m){return'<div class="ai-msg '+(m.err?"err":m.role)+'">'+(m.role==="user"?esc(m.content).replace(/\n/g,"<br/>"):aiMd(m.content))+'</div>';}).join("");
+if(!aiHist.length){log.innerHTML='<div class="ai-msg assistant"><p>G\'day Jamie. Ask me anything about the business — I can see your sessions, invoices, quotes, bookings, expenses, compliance and rates.</p><p>I can also <b>draft quotes, raise invoices</b> (custom or from your logged sessions) and <b>write site diary entries</b>. They save straight away as Drafts with an Undo button.</p></div>';}
+else log.innerHTML=aiHist.map(function(m){return'<div class="ai-msg '+(m.err?"err":m.role)+'">'+(m.role==="user"?esc(m.content).replace(/\n/g,"<br/>"):aiMd(m.content)+aiActsHtml(m))+'</div>';}).join("");
 if(aiBusy)log.innerHTML+='<div class="ai-typing">Claude is thinking…</div>';
 var chips=document.getElementById("ai-chips");if(chips)chips.innerHTML=aiHist.length?"":AI_SUGGEST.map(function(q,i){return'<button class="ai-chip" onclick="aiAsk('+i+')">'+esc(q)+'</button>';}).join("");
 var b=document.getElementById("ai-send");if(b)b.disabled=aiBusy;
@@ -1867,7 +1868,7 @@ function aiAsk(i){var t=document.getElementById("ai-text");t.value=AI_SUGGEST[i]
 function aiContext(){var L=[],now=new Date(),nowMs=now.getTime();function d(x){return x?fmtIsoDate(x):"";}function m(n){return(Math.round((+n||0)*100)/100).toFixed(2);}
 try{
 var fyStart=new Date(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1,6,1);
-L.push("Today: "+d(now)+" (Adelaide). Financial year started "+d(fyStart)+".");
+L.push(AI_ACTION_HELP+"\n");L.push("Today: "+d(now)+" (Adelaide). Financial year started "+d(fyStart)+".");
 L.push("Business: "+(settings.businessName||"Angel Earthworks & Civil")+" | GST registered: "+(settings.gstRegistered!==false?"yes":"no"));
 L.push("Rates: "+JSON.stringify(settings.rates||{}));
 L.push("Crew: "+(crewMembers||[]).map(function(c){return c.name+" ("+(c.role||"")+")";}).join(", "));
@@ -1876,6 +1877,8 @@ L.push("\nSESSIONS last 90 days ("+ss.length+") — date | client | site | machi
 ss.forEach(function(x){L.push([d(x.startTime),x.client,x.site||"",x.machine||"",x.hireType||"",x.operator||"",m(x.duration),m(x.total),x.invoiced?(x.invoiceNo||"yes"):"NOT INVOICED"].join(" | "));});
 var uninv=(sessions||[]).filter(function(x){return !x.invoiced&&x.status!=="active";});
 L.push("All-time uninvoiced sessions: "+uninv.length+", total $"+m(uninv.reduce(function(a,x){return a+(+x.total||0);},0)));
+L.push("\nUNINVOICED SESSIONS (use these ids for invoice_sessions) — id | date | client | site | machine | hire type | hours | total ex GST incl extras & labourers");
+uninv.slice().sort(function(a,b){return new Date(a.startTime)-new Date(b.startTime);}).slice(-150).forEach(function(x){L.push([x.id,d(x.startTime),x.client,x.site||"",x.machine||x.desc||"",x.hireType||"",m(x.duration),m(sessTotal(x))].join(" | "));});
 var inv=(invoices||[]).slice();var open=inv.filter(function(x){return x.status!=="Paid";});var paid=inv.filter(function(x){return x.status==="Paid";}).slice(0,15);
 L.push("\nINVOICES — open ("+open.length+") then 15 most recent paid — number | date | due | client | total inc GST | paid | balance | status");
 open.concat(paid).forEach(function(x){var p=getInvoicePaid(x);L.push([x.invoiceNo,d(x.date),d(x.dueDate),x.client,m(x.totalGST),m(p),m(getInvoiceBalance(x)),x.status].join(" | "));});
@@ -1894,7 +1897,8 @@ L.push("\nCOMPLIANCE — item | category | due | done");
 
 /* v61: claims, pay runs, crew, service, BAS helper */
 try{(typeof clmList==="function"?clmList():[]).filter(function(c){return c&&!c.archived;}).forEach(function(c){
-L.push("\nPROGRESS CLAIM CONTRACT: "+(c.project||"")+" | client "+(c.client||"")+" | project no "+(c.projectNo||"")+" | site "+(c.site||"")+" | contract $"+m(clmSum(c))+" | approved variations $"+m(clmVoSum(c))+" | revised $"+m(clmRevised(c))+" | retention "+(c.retentionPct!=null?c.retentionPct:5)+"% capped at "+(c.retentionCapPct!=null?c.retentionCapPct:5)+"%"+(typeof clmNextDue==="function"&&clmNextDue(c)?" | next claim due "+d(clmNextDue(c)):""));
+L.push("\nPROGRESS CLAIM CONTRACT: id "+c.id+" | "+(c.project||"")+" | client "+(c.client||"")+" | project no "+(c.projectNo||"")+" | site "+(c.site||"")+" | contract $"+m(clmSum(c))+" | approved variations $"+m(clmVoSum(c))+" | revised $"+m(clmRevised(c))+" | retention "+(c.retentionPct!=null?c.retentionPct:5)+"% capped at "+(c.retentionCapPct!=null?c.retentionCapPct:5)+"%"+(typeof clmNextDue==="function"&&clmNextDue(c)?" | next claim due "+d(clmNextDue(c)):""));
+try{var _dl=clmDiaryList(c).slice(0,5);if(_dl.length)L.push("  Recent diary entries: "+_dl.map(function(e){return e.date+" ("+(e.works||"").slice(0,50).replace(/\n/g," ")+")";}).join("; "));}catch(e){}
 (c.vos||[]).forEach(function(v){L.push("  Variation "+(v.voNo||"")+" | "+(v.desc||"").slice(0,60)+" | $"+m(v.value)+" | "+(v.status||""));});
 L.push("  Claims — no | date | status | % complete to date ($) | certified this claim | retention held | net | GST | total inc GST");
 clmSorted(c).forEach(function(cl){try{var r=clmCalc(c,cl);L.push("  "+[cl.no,cl.date||"",cl.status||"",m(r.cum),m(r.certThis),m(r.retThis),m(r.net),m(r.gst),m(r.total)].join(" | "));}catch(e){L.push("  "+cl.no+" | "+(cl.date||"")+" | "+(cl.status||""));}});
@@ -1913,12 +1917,94 @@ L.push([d(a)+" to "+d(new Date(b.getTime()-864e5)),m(g1),m(g1gst),m(cash),m(cash
 L.push("Note: progress-claim tax invoices are only counted above if they were also raised as invoices in the Invoices tab.");}catch(e){L.push("(BAS helper unavailable: "+e.message+")");}
 }catch(err){L.push("(Some data couldn't be summarised: "+err.message+")");}
 var out=L.join("\n");return out.length>59000?out.slice(0,59000)+"\n(truncated)":out;}
+
+/* v62 CO-PILOT ACTIONS — Claude can create records. Replies may hold ```ae-action {json}``` blocks.
+   Each block is saved straight away as a Draft (quote / invoice / invoice_sessions / diary).
+   The chat shows a card with Open + Undo. Undo info is kept in memory only (gone after app restart). */
+window._aiUndo=window._aiUndo||{};
+var AI_ACTION_HELP=["ACTIONS — you can create records in Jamie's app. Only do this when Jamie asks you to make, draft, create, raise, write or add something. Never in a reply to a plain question.",
+"Put each record in its own fenced block exactly like this (the word ae-action after the backticks, then valid JSON):",
+"```ae-action",
+"{\"type\":\"quote\",\"client\":\"...\"}",
+"```",
+"The app saves it straight away as a Draft and gives Jamie Open and Undo buttons. Outside the block, write one or two short lines saying what you made and anything he should check.",
+"Never invent prices — use the Rates above or figures Jamie gave. If the client, the work or quantities/rates are missing, ask first instead of guessing. All rates/amounts are ex GST; the app adds GST.",
+"Types:",
+"1) quote: {\"type\":\"quote\",\"client\",\"site\",\"scope\",\"inclusions\",\"exclusions\",\"items\":[{\"desc\",\"qty\",\"unit\" (hr, day, week, m3, m2, m, t, load, item),\"rate\"}],\"notes\",\"contactName\",\"contactEmail\",\"contactPhone\",\"paymentTerms\",\"validDays\"}. client, site and scope are required. Labour lines can add \"kind\":\"labour\",\"worker\".",
+"2) invoice (custom lines Jamie describes): {\"type\":\"invoice\",\"client\",\"clientAddress\",\"items\":[{\"desc\",\"qty\",\"unit\",\"rate\",\"date\":\"YYYY-MM-DD\"}],\"notes\",\"dueDays\"}",
+"3) invoice_sessions (bill logged hours): {\"type\":\"invoice_sessions\",\"client\",\"sessionIds\":[ids from UNINVOICED SESSIONS below],\"clientAddress\",\"notes\",\"dueDays\"}. One client per invoice. Only use ids listed. Extras, labourers and minimum call-out top-ups are added by the app.",
+"4) diary (site diary entry on a progress-claim contract): {\"type\":\"diary\",\"contractId\" (id from PROGRESS CLAIM CONTRACT lines),\"date\":\"YYYY-MM-DD\",\"weather\" (one of "+(typeof CLM_WX!=="undefined"?CLM_WX.join(", "):"Fine, Rain")+"),\"works\",\"crew\",\"plant\",\"insp\",\"instr\",\"delay\":true/false,\"lostHrs\",\"cause\",\"notes\",\"voWork\",\"voHrs\",\"voBy\"}. works is required. If there is already an entry for that date the app adds to it.",
+"Lines in this chat starting with ✅ mean that record is already saved — don't create it again. Default due days 14, quote valid 30 days, payment terms \"Net 30 days from tax invoice\" unless Jamie says otherwise."].join("\n");
+function aiNum(v,d){var n=parseFloat(v);return isNaN(n)?(d||0):n;}
+function aiR(n){return Math.round((+n||0)*100)/100;}
+function aiIsoDate(s,fb){return (typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s))?s:(fb||fmtIsoDate(new Date()));}
+function aiActQuote(a){var client=String(a.client||"").trim(),site=String(a.site||"").trim(),scope=String(a.scope||"").trim();
+if(!client||!scope)throw new Error("quote needs a client and scope");
+var items=[];(a.items||[]).forEach(function(it){var desc=String(it.desc||"").trim();var qty=aiNum(it.qty,1);var rate=aiNum(it.rate,0);if(!desc||!(rate>0))return;var o={desc:desc,qty:qty,rate:rate,unit:String(it.unit||"hr"),total:aiR(qty*rate)};if(it.kind==="labour"){o.kind="labour";o.worker=String(it.worker||"");}items.push(o);});
+if(!items.length)throw new Error("quote has no priced lines");
+var subtotal=aiR(items.reduce(function(s,i){return s+i.total;},0));var gst=settings.gstRegistered!==false?aiR(subtotal*0.1):0;var total=aiR(subtotal+gst);
+var validDays=parseInt(a.validDays,10)||30;var qNo=fmtQuoteNo(settings.nextQuote||1);var today=new Date();
+var q={id:uid(),quoteNo:qNo,date:today.toISOString(),expiryDate:new Date(today.getTime()+validDays*86400000).toISOString(),client:client,contactName:String(a.contactName||""),contactRole:String(a.contactRole||""),contactEmail:String(a.contactEmail||""),contactPhone:String(a.contactPhone||""),site:site,siteRef:String(a.siteRef||""),scope:scope,inclusions:String(a.inclusions||""),exclusions:String(a.exclusions||""),paymentTerms:String(a.paymentTerms||"Net 30 days from tax invoice"),notes:String(a.notes||""),items:items,subtotal:subtotal,gst:gst,total:total,status:"Draft",byAI:true};
+quotes.unshift(q);settings.nextQuote=(settings.nextQuote||1)+1;addHistory("clients",client);if(site)addHistory("sites",site);
+return{label:"Quote "+qNo+" — "+client+" — "+fmtCur(total)+" (Draft)",open:"openModal('viewQuote','"+q.id+"')",undo:{kind:"quote",id:q.id}};}
+function aiActInvoice(a){var client=String(a.client||"").trim();if(!client)throw new Error("invoice needs a client");
+var items=[];(a.items||[]).forEach(function(it){var desc=String(it.desc||"").trim();var qty=aiNum(it.qty,1);var rate=aiNum(it.rate,0);if(!desc||!(rate>0))return;var o={id:uid(),isCustom:true,desc:desc,qty:qty,unit:String(it.unit||"item"),rate:rate,total:aiR(qty*rate)};if(it.date&&/^\d{4}-\d{2}-\d{2}$/.test(it.date))o.date=it.date;items.push(o);addHistory("invoiceItems",desc);});
+if(!items.length)throw new Error("invoice has no priced lines");
+return aiMakeInv(client,a,items,[]);}
+function aiMakeInv(client,a,items,sessIds){var subtotal=aiR(items.reduce(function(s,i){return s+(i.total||0);},0));var gst=settings.gstRegistered!==false?aiR(subtotal*0.1):0;var totalGST=aiR(subtotal+gst);
+var invNo=nextInvNo();var dueDays=parseInt(a.dueDays,10)||14;
+var inv={id:uid(),invoiceNo:invNo,date:new Date().toISOString(),dueDate:new Date(fmtIsoDate(new Date(Date.now()+dueDays*86400000))+"T00:00:00").toISOString(),client:client,clientAddress:String(a.clientAddress||""),notes:String(a.notes||""),items:items,subtotal:subtotal,gst:gst,totalGST:totalGST,status:"Draft",byAI:true};
+invoices.unshift(inv);if(sessIds.length){sessions=sessions.map(function(s){return sessIds.indexOf(s.id)>=0?Object.assign({},s,{invoiced:true,invoiceNo:invNo,updatedAt:Date.now()}):s;});}addHistory("clients",client);
+var warn=(totalGST>1000&&!inv.clientAddress)?" — add the client's address (over $1000)":"";
+return{label:"Invoice "+invNo+" — "+client+" — "+fmtCur(totalGST)+" inc GST (Draft)"+(sessIds.length?" · "+sessIds.length+" session"+(sessIds.length>1?"s":""):"")+warn,open:"openModal('viewInv','"+inv.id+"')",undo:{kind:"invoice",id:inv.id,sessIds:sessIds}};}
+function aiActInvoiceSessions(a){var ids=(a.sessionIds||[]).map(String);var picked=sessions.filter(function(s){return ids.indexOf(s.id)>=0&&!s.invoiced&&s.status!=="active";});
+var zero=picked.filter(function(s){return sessTotal(s)<=0&&s.hireType!=="Own Work";});picked=picked.filter(function(s){return zero.indexOf(s)<0;});
+if(!picked.length)throw new Error("none of those sessions are available to invoice (already invoiced, still running or $0)");
+var client=String(a.client||picked[0].client||"").trim();
+var items=[];picked.forEach(function(s){items.push(s);(s.extras||[]).forEach(function(ex){items.push({id:uid(),isCustom:true,date:fmtIsoDate(s.startTime),desc:ex.desc,qty:1,unit:"item",rate:ex.amount,total:aiR(ex.amount)});});(s.labourers||[]).forEach(function(lb){items.push({id:uid(),isCustom:true,date:fmtIsoDate(s.startTime),desc:"Labourer"+(lb.name?" — "+lb.name:""),qty:lb.hours,unit:"hr",rate:lb.rate,total:aiR((lb.hours||0)*(lb.rate||0))});});});
+try{minCalloutTopups(picked).forEach(function(t){items.push(t);});}catch(e){}
+var r=aiMakeInv(client,a,items,picked.map(function(s){return s.id;}));
+var missed=ids.length-picked.length;if(missed>0)r.label+=" — skipped "+missed+" (invoiced, running, $0 or not found)";return r;}
+function aiActDiary(a){var c=clmGet(String(a.contractId||""));
+if(!c){var nm=String(a.contract||a.project||"").toLowerCase();var live=clmList().filter(function(x){return x&&!x.archived;});c=nm?live.find(function(x){return (x.project||"").toLowerCase().indexOf(nm)>=0||(x.client||"").toLowerCase().indexOf(nm)>=0;}):null;if(!c&&live.length===1)c=live[0];}
+if(!c)throw new Error("couldn't find that contract");
+var works=String(a.works||"").trim();if(!works&&!a.voWork)throw new Error("diary needs what got done");
+var date=aiIsoDate(a.date);var wx=(typeof CLM_WX!=="undefined"&&CLM_WX.indexOf(a.weather)>=0)?a.weather:"";
+c.diary=c.diary||[];var e=c.diary.find(function(x){return x.date===date;});var before=e?JSON.parse(JSON.stringify(e)):null;var added=!!e;
+if(!e){e={id:uid(),createdAt:new Date().toISOString(),date:date,weather:wx||"Fine",works:"",crew:"",plant:"",insp:"",instr:"",delay:false,lostHrs:0,cause:"",notes:"",lineIds:[],voIds:[],voWork:"",voHrs:0,voBy:""};c.diary.push(e);}
+function join(k){var v=String(a[k]||"").trim();if(!v)return;e[k]=e[k]?e[k]+"\n"+v:v;}
+join("works");join("insp");join("instr");join("notes");join("voWork");join("cause");
+["crew","plant","voBy"].forEach(function(k){var v=String(a[k]||"").trim();if(v)e[k]=e[k]?e[k]+", "+v:v;});
+if(wx&&!added)e.weather=wx;if(a.delay===true)e.delay=true;if(aiNum(a.lostHrs)>0)e.lostHrs=aiR((e.lostHrs||0)+aiNum(a.lostHrs));if(aiNum(a.voHrs)>0)e.voHrs=aiR((e.voHrs||0)+aiNum(a.voHrs));
+e.updatedAt=Date.now();e.byAI=true;
+return{label:"Site diary "+fmtDate(date+"T12:00:00")+" — "+(c.project||c.client||"contract")+(added?" (added to existing entry)":""),open:"clmDiaryEdit('"+c.id+"','"+e.id+"')",undo:{kind:"diary",cid:c.id,eid:e.id,before:before}};}
+function aiRunActions(text){var acts=[],re=/```\s*ae-action\s*\n?([\s\S]*?)```/g;var clean=String(text||"").replace(re,function(all,body){
+var res;try{var a=JSON.parse(body.trim());var t=String(a.type||"");
+if(t==="quote")res=aiActQuote(a);else if(t==="invoice")res=aiActInvoice(a);else if(t==="invoice_sessions")res=aiActInvoiceSessions(a);else if(t==="diary")res=aiActDiary(a);else throw new Error("unknown action "+t);
+var key=uid();window._aiUndo[key]=res.undo;acts.push({ok:true,label:res.label,open:res.open,key:key});}
+catch(err){acts.push({ok:false,label:"Couldn't save: "+(err&&err.message?err.message:"bad data")});}
+return"";}).trim();
+if(acts.some(function(x){return x.ok;})){saveAll();try{render();}catch(e){}}
+return{text:clean,acts:acts};}
+function aiUndo(key){var u=window._aiUndo[key];if(!u){toast("Can't undo this one any more","error");return;}
+if(!confirm("Undo this? It will be removed from the app."))return;
+if(u.kind==="quote"){var q=quotes.find(function(x){return x.id===u.id;});if(q&&q.status!=="Draft"&&!confirm("That quote has been changed to "+q.status+". Remove it anyway?"))return;quotes=quotes.filter(function(x){return x.id!==u.id;});}
+else if(u.kind==="invoice"){var inv=invoices.find(function(x){return x.id===u.id;});if(inv&&getInvoicePaid(inv)>0){toast("A payment's been recorded on it — delete it from Invoices instead","error");return;}
+invoices=invoices.filter(function(x){return x.id!==u.id;});if(u.sessIds&&u.sessIds.length)sessions=sessions.map(function(s){return u.sessIds.indexOf(s.id)>=0?Object.assign({},s,{invoiced:false,invoiceNo:null,updatedAt:Date.now()}):s;});}
+else if(u.kind==="diary"){var c=clmGet(u.cid);if(c){if(u.before){c.diary=(c.diary||[]).map(function(x){return x.id===u.eid?u.before:x;});}else{if(getPhotos("diary",u.eid).length&&!confirm("Photos were added to that entry. Remove it and its photos?"))return;c.diary=(c.diary||[]).filter(function(x){return x.id!==u.eid;});}clmSave(c);}}
+delete window._aiUndo[key];aiHist.forEach(function(m){(m.acts||[]).forEach(function(x){if(x.key===key){x.undone=true;}});});
+saveAll();try{render();}catch(e){}aiSaveHist();aiDraw();toast("Undone");}
+function aiActsHtml(m){if(!m.acts||!m.acts.length)return"";return m.acts.map(function(x){
+if(!x.ok)return'<div class="ai-act err">⚠️ '+esc(x.label)+'</div>';
+if(x.undone)return'<div class="ai-act undone">↩️ Undone — '+esc(x.label)+'</div>';
+return'<div class="ai-act">✅ '+esc(x.label)+'<div class="ai-act-btns"><button onclick="aiClose();'+x.open+'">Open</button>'+(window._aiUndo[x.key]?'<button class="undo" onclick="aiUndo(\''+x.key+'\')">Undo</button>':'')+'</div></div>';}).join("");}
+
 function aiCall(payload){var fns=firebase.app().functions("australia-southeast1");return fns.httpsCallable("askClaude",{timeout:120000})(payload);}
 function aiSend(){if(aiBusy)return;var t=document.getElementById("ai-text");var q=(t.value||"").trim();if(!q)return;
 if(typeof firebase==="undefined"||!firebase.functions){toast("Co-pilot needs internet","error");return;}
 t.value="";aiHist=aiHist.filter(function(m){return !m.err;});aiHist.push({role:"user",content:q});aiBusy=true;aiSaveHist();aiDraw();
-var go=function(){var msgs=aiHist.filter(function(m){return !m.err;}).slice(-20).map(function(m){return{role:m.role,content:m.content};});
-aiCall({messages:msgs,context:aiContext()}).then(function(r){aiHist.push({role:"assistant",content:(r.data&&r.data.reply)||"(no reply)"});}).catch(function(err){
+var go=function(){var msgs=aiHist.filter(function(m){return !m.err;}).slice(-20).map(function(m){var c=m.content||"";(m.acts||[]).forEach(function(x){c+="\n"+(x.ok?(x.undone?"↩️ Jamie undid: ":"✅ Saved: "):"⚠️ ")+x.label;});return{role:m.role,content:c||"(done)"};});
+aiCall({messages:msgs,context:aiContext()}).then(function(r){var raw=(r.data&&r.data.reply)||"(no reply)";var out={text:raw,acts:[]};try{out=aiRunActions(raw);}catch(e){out={text:raw,acts:[{ok:false,label:"Couldn't save: "+e.message}]};}aiHist.push({role:"assistant",content:out.text||(out.acts.length?"":"(no reply)"),acts:out.acts});}).catch(function(err){
 var msg=err&&err.message?err.message:"Something went wrong";if(err&&err.code==="functions/not-found")msg="Co-pilot isn't set up on the server yet.";aiHist.push({role:"assistant",content:msg,err:true});}).then(function(){aiBusy=false;aiSaveHist();aiDraw();});};
 if(firebase.auth().currentUser)go();else ensureFirebaseAuth(function(){if(firebase.auth().currentUser)go();else{aiBusy=false;aiHist.push({role:"assistant",content:"Sign in to cloud sync first, then try again.",err:true});aiDraw();}});}
 document.addEventListener("keydown",function(e){var p=document.getElementById("ai-panel");if(!p||!p.classList.contains("open"))return;if(e.key==="Escape"){aiClose();e.stopImmediatePropagation();return;}if(e.key==="Enter"&&!e.shiftKey&&document.activeElement&&document.activeElement.id==="ai-text"){e.preventDefault();aiSend();}},true);
