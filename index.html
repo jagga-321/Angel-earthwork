@@ -14,6 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-functions-compat.js"></script>
 <script>
 var firebaseConfig={apiKey:"AIzaSyCJbPGhjFt246Wkrd4O63OWpG2dSMXMc5Y",authDomain:"angelearthworks-c9fb4.firebaseapp.com",projectId:"angelearthworks-c9fb4",storageBucket:"angelearthworks-c9fb4.firebasestorage.app",messagingSenderId:"218569480348",appId:"1:218569480348:web:bc176bc4d60a102d2c3559"};
 try{firebase.initializeApp(firebaseConfig);var db=firebase.firestore();}catch(e){console.log("Firebase init:",e);}
@@ -71,7 +72,7 @@ document.getElementById("fb-pw").addEventListener("keydown",function(e){if(e.key
 }
 </script>
 <title>Angel Earthworks and Civil</title>
-<meta name="version" content="v59"/>
+<meta name="version" content="v60"/>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0}
 html,body{background:#0D0D0D;color:#F0EDE8;font-family:'Courier New',monospace;min-height:100vh;font-size:14px}
@@ -180,6 +181,31 @@ select option{background:#1a1a1a;color:#F0EDE8}
 .fab-quote:active{transform:scale(0.95);box-shadow:0 3px 10px rgba(232,88,10,0.5)}
 .fab-quote .fab-plus{font-size:24px;font-weight:300;line-height:1}
 @media (max-width:480px){.fab-quote{bottom:20px;right:16px;height:56px;padding:0 18px 0 14px;font-size:13px}}
+
+/* v60 CLAUDE CO-PILOT */
+.fab-ai{position:fixed;bottom:96px;right:20px;width:56px;height:56px;border-radius:28px;background:#141414;color:#E8580A;border:2px solid #E8580A;cursor:pointer;font-size:15px;font-weight:900;font-family:inherit;box-shadow:0 6px 20px #0008;z-index:90;display:flex;align-items:center;justify-content:center;letter-spacing:.5px}
+.fab-ai:active{transform:scale(.95)}
+@media(max-width:600px){.fab-ai{bottom:86px;right:16px;width:52px;height:52px}}
+#ai-panel{position:fixed;inset:0;background:#0B0B0B;z-index:950;display:none;flex-direction:column;color:#F0EDE8}
+#ai-panel.open{display:flex}
+.ai-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #282828;background:#141414}
+.ai-title{font-size:11px;color:#E8580A;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.ai-sub{font-size:16px;font-weight:800;margin-top:2px}
+.ai-log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.ai-msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5;word-wrap:break-word;white-space:normal}
+.ai-msg.user{align-self:flex-end;background:#E8580A;color:#fff;border-bottom-right-radius:4px}
+.ai-msg.assistant{align-self:flex-start;background:#1C1C1C;border:1px solid #282828;border-bottom-left-radius:4px}
+.ai-msg.err{align-self:flex-start;background:#2A0E0E;border:1px solid #D93B3B;color:#F5B5B5}
+.ai-msg ul{margin:4px 0 4px 18px;padding:0}.ai-msg p{margin:0 0 6px}.ai-msg p:last-child{margin:0}
+.ai-msg table{border-collapse:collapse;font-size:12px;margin:6px 0}.ai-msg td,.ai-msg th{border:1px solid #333;padding:3px 6px;text-align:left}
+.ai-msg code{background:#0006;padding:1px 4px;border-radius:4px}
+.ai-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 16px 8px}
+.ai-chip{background:#1C1C1C;border:1px solid #333;color:#C8C4BE;border-radius:16px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit}
+.ai-input{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #282828;background:#141414}
+.ai-input textarea{flex:1;resize:none;background:#0B0B0B;color:#F0EDE8;border:1px solid #333;border-radius:12px;padding:10px 12px;font-size:15px;font-family:inherit;max-height:120px;min-height:44px}
+.ai-input button{background:#E8580A;color:#fff;border:none;border-radius:12px;padding:0 18px;font-weight:800;font-family:inherit;cursor:pointer;font-size:14px}
+.ai-input button:disabled{opacity:.5}
+.ai-typing{align-self:flex-start;color:#6E6B64;font-size:13px;padding:4px 2px}
 </style>
 </head>
 <body>
@@ -286,9 +312,25 @@ select option{background:#1a1a1a;color:#F0EDE8}
   </div>
   <div id="main"></div>
   <button class="fab-quote" onclick="openModal('buildQuote')" title="New Quote" aria-label="New Quote"><span class="fab-plus">+</span><span>Quote</span></button>
+  <button class="fab-ai" onclick="aiOpen()" title="Ask Claude" aria-label="Ask Claude">AI</button>
 </div>
 
 <div id="toast"></div>
+<div id="ai-panel" role="dialog" aria-label="Claude co-pilot">
+  <div class="ai-head">
+    <div><div class="ai-title">Angel Earthworks</div><div class="ai-sub">Claude Co-pilot</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="aiClear()">New chat</button>
+      <button class="modal-close" onclick="aiClose()" aria-label="Close">&#215;</button>
+    </div>
+  </div>
+  <div class="ai-log" id="ai-log"></div>
+  <div class="ai-chips" id="ai-chips"></div>
+  <div class="ai-input">
+    <textarea id="ai-text" rows="1" placeholder="Ask about jobs, invoices, quotes, BAS..."></textarea>
+    <button id="ai-send" onclick="aiSend()">Send</button>
+  </div>
+</div>
 <div id="overlay" onclick="handleOverlayClick(event)">
   <div class="modal" id="modal-box">
     <div class="modal-head">
@@ -1790,6 +1832,76 @@ syncFromFirebase(function(){reloadGlobals();markBootSynced();});
 }catch(e){console.log("Sync error:",e);}
 /* v23: register service worker for offline use (no-op when opened as a plain file) */
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}}
+</script>
+<script>
+/* v60 CLAUDE CO-PILOT — chat panel. Questions go to the askClaude Firebase function (australia-southeast1),
+   which holds the API key. The app sends a text summary of the business data with each question.
+   Chat history stays on this device only (localStorage "aiChatHist"), never synced. */
+var aiHist=[];try{aiHist=JSON.parse(localStorage.getItem("aiChatHist")||"[]")||[];}catch(e){aiHist=[];}
+var aiBusy=false;
+var AI_SUGGEST=["Who owes me money?","What did I bill this month?","Summarise my expenses this FY","What's booked for the next fortnight?","What compliance is due soon?"];
+function aiSaveHist(){try{localStorage.setItem("aiChatHist",JSON.stringify(aiHist.slice(-40)));}catch(e){}}
+function aiOpen(){if(!currentUser||currentUser.role!=="manager"){toast("Co-pilot is manager only","error");return;}document.getElementById("ai-panel").classList.add("open");aiDraw();setTimeout(function(){var t=document.getElementById("ai-text");if(t)t.focus();},60);}
+function aiClose(){document.getElementById("ai-panel").classList.remove("open");}
+function aiClear(){if(aiBusy)return;aiHist=[];aiSaveHist();aiDraw();}
+function aiMd(t){var h=esc(t);
+h=h.replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+var lines=h.split("\n"),out=[],inList=false,tbl=[];
+function flushTbl(){if(!tbl.length)return;var rows=tbl.filter(function(r){return !/^\|?\s*:?-{2,}/.test(r);});out.push("<table>"+rows.map(function(r,i){var c=r.replace(/^\||\|$/g,"").split("|");var tag=i===0?"th":"td";return"<tr>"+c.map(function(x){return"<"+tag+">"+x.trim()+"</"+tag+">";}).join("")+"</tr>";}).join("")+"</table>");tbl=[];}
+lines.forEach(function(l){var tl=l.trim();
+if(/^\|.*\|$/.test(tl)){if(inList){out.push("</ul>");inList=false;}tbl.push(tl);return;}flushTbl();
+var m=tl.match(/^[-*•]\s+(.*)/)||tl.match(/^\d+[.)]\s+(.*)/);
+if(m){if(!inList){out.push("<ul>");inList=true;}out.push("<li>"+m[1]+"</li>");return;}
+if(inList){out.push("</ul>");inList=false;}
+if(/^#{1,4}\s+/.test(tl)){out.push("<p><b>"+tl.replace(/^#{1,4}\s+/,"")+"</b></p>");return;}
+if(tl)out.push("<p>"+tl+"</p>");});
+flushTbl();if(inList)out.push("</ul>");return out.join("");}
+function aiDraw(){var log=document.getElementById("ai-log");if(!log)return;
+if(!aiHist.length){log.innerHTML='<div class="ai-msg assistant"><p>G\'day Jamie. Ask me anything about the business — I can see your sessions, invoices, quotes, bookings, expenses, compliance and rates.</p></div>';}
+else log.innerHTML=aiHist.map(function(m){return'<div class="ai-msg '+(m.err?"err":m.role)+'">'+(m.role==="user"?esc(m.content).replace(/\n/g,"<br/>"):aiMd(m.content))+'</div>';}).join("");
+if(aiBusy)log.innerHTML+='<div class="ai-typing">Claude is thinking…</div>';
+var chips=document.getElementById("ai-chips");if(chips)chips.innerHTML=aiHist.length?"":AI_SUGGEST.map(function(q,i){return'<button class="ai-chip" onclick="aiAsk('+i+')">'+esc(q)+'</button>';}).join("");
+var b=document.getElementById("ai-send");if(b)b.disabled=aiBusy;
+log.scrollTop=log.scrollHeight;}
+function aiAsk(i){var t=document.getElementById("ai-text");t.value=AI_SUGGEST[i];aiSend();}
+function aiContext(){var L=[],now=new Date(),nowMs=now.getTime();function d(x){return x?fmtIsoDate(x):"";}function m(n){return(Math.round((+n||0)*100)/100).toFixed(2);}
+try{
+var fyStart=new Date(now.getMonth()>=6?now.getFullYear():now.getFullYear()-1,6,1);
+L.push("Today: "+d(now)+" (Adelaide). Financial year started "+d(fyStart)+".");
+L.push("Business: "+(settings.businessName||"Angel Earthworks & Civil")+" | GST registered: "+(settings.gstRegistered!==false?"yes":"no"));
+L.push("Rates: "+JSON.stringify(settings.rates||{}));
+L.push("Crew: "+(crewMembers||[]).map(function(c){return c.name+" ("+(c.role||"")+")";}).join(", "));
+var s90=nowMs-90*864e5;var ss=(sessions||[]).filter(function(x){return new Date(x.startTime).getTime()>=s90;});
+L.push("\nSESSIONS last 90 days ("+ss.length+") — date | client | site | machine | hire type | operator | hours | total ex GST | invoiced");
+ss.forEach(function(x){L.push([d(x.startTime),x.client,x.site||"",x.machine||"",x.hireType||"",x.operator||"",m(x.duration),m(x.total),x.invoiced?(x.invoiceNo||"yes"):"NOT INVOICED"].join(" | "));});
+var uninv=(sessions||[]).filter(function(x){return !x.invoiced&&x.status!=="active";});
+L.push("All-time uninvoiced sessions: "+uninv.length+", total $"+m(uninv.reduce(function(a,x){return a+(+x.total||0);},0)));
+var inv=(invoices||[]).slice();var open=inv.filter(function(x){return x.status!=="Paid";});var paid=inv.filter(function(x){return x.status==="Paid";}).slice(0,15);
+L.push("\nINVOICES — open ("+open.length+") then 15 most recent paid — number | date | due | client | total inc GST | paid | balance | status");
+open.concat(paid).forEach(function(x){var p=getInvoicePaid(x);L.push([x.invoiceNo,d(x.date),d(x.dueDate),x.client,m(x.totalGST),m(p),m(getInvoiceBalance(x)),x.status].join(" | "));});
+L.push("\nQUOTES (20 most recent) — number | date | expiry | client | site | total | status");
+(quotes||[]).slice(0,20).forEach(function(x){L.push([x.quoteNo,d(x.date),d(x.expiryDate),x.client,x.site||"",m(x.total),x.status].join(" | "));});
+var today=d(now);var up=(bookings||[]).filter(function(b){return (b.date||"")>=today;}).sort(function(a,b){return(a.date+(a.time||"")).localeCompare(b.date+(b.time||""));}).slice(0,40);
+L.push("\nUPCOMING BOOKINGS ("+up.length+") — date | time | client | site | gear | crew | status");
+up.forEach(function(b){L.push([b.date,b.time||"",b.client||"",b.site||"",b.resource||"",b.crew||"",b.status||""].join(" | "));});
+var fyE=(expenses||[]).filter(function(e){return e.date&&new Date(e.date)>=fyStart;});var cat={};fyE.forEach(function(e){var k=e.category||"Other";cat[k]=cat[k]||{n:0,amt:0,gst:0};cat[k].n++;cat[k].amt+=(+e.amount||0);cat[k].gst+=(+e.gst||0);});
+L.push("\nEXPENSES this FY by category — category | count | total inc GST | GST");
+Object.keys(cat).forEach(function(k){L.push([k,cat[k].n,m(cat[k].amt),m(cat[k].gst)].join(" | "));});
+var e60=nowMs-60*864e5;L.push("Expenses last 60 days — date | category | description | amount | GST | litres");
+fyE.filter(function(e){return new Date(e.date).getTime()>=e60;}).slice(0,80).forEach(function(e){L.push([d(e.date),e.category||"",(e.desc||"").slice(0,60),m(e.amount),m(e.gst),e.litres||""].join(" | "));});
+L.push("\nCOMPLIANCE — item | category | due | done");
+(compliance||[]).forEach(function(c){L.push([c.name,c.category||"",d(c.dueDate),c.completed?"done":"open"].join(" | "));});
+}catch(err){L.push("(Some data couldn't be summarised: "+err.message+")");}
+var out=L.join("\n");return out.length>58000?out.slice(0,58000)+"\n(truncated)":out;}
+function aiCall(payload){var fns=firebase.app().functions("australia-southeast1");return fns.httpsCallable("askClaude",{timeout:120000})(payload);}
+function aiSend(){if(aiBusy)return;var t=document.getElementById("ai-text");var q=(t.value||"").trim();if(!q)return;
+if(typeof firebase==="undefined"||!firebase.functions){toast("Co-pilot needs internet","error");return;}
+t.value="";aiHist=aiHist.filter(function(m){return !m.err;});aiHist.push({role:"user",content:q});aiBusy=true;aiSaveHist();aiDraw();
+var go=function(){var msgs=aiHist.filter(function(m){return !m.err;}).slice(-20).map(function(m){return{role:m.role,content:m.content};});
+aiCall({messages:msgs,context:aiContext()}).then(function(r){aiHist.push({role:"assistant",content:(r.data&&r.data.reply)||"(no reply)"});}).catch(function(err){
+var msg=err&&err.message?err.message:"Something went wrong";if(err&&err.code==="functions/not-found")msg="Co-pilot isn't set up on the server yet.";aiHist.push({role:"assistant",content:msg,err:true});}).then(function(){aiBusy=false;aiSaveHist();aiDraw();});};
+if(firebase.auth().currentUser)go();else ensureFirebaseAuth(function(){if(firebase.auth().currentUser)go();else{aiBusy=false;aiHist.push({role:"assistant",content:"Sign in to cloud sync first, then try again.",err:true});aiDraw();}});}
+document.addEventListener("keydown",function(e){var p=document.getElementById("ai-panel");if(!p||!p.classList.contains("open"))return;if(e.key==="Escape"){aiClose();e.stopImmediatePropagation();return;}if(e.key==="Enter"&&!e.shiftKey&&document.activeElement&&document.activeElement.id==="ai-text"){e.preventDefault();aiSend();}},true);
 </script>
 </body>
 </html>
